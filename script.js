@@ -22,9 +22,14 @@ window.addEventListener('resize', resizeCanvas); // Check if game resized
 //
 
 const GameData = {
-    ResetCycle: false,
-    ResetTimer: 128,
-    centering: 0
+    ResetCycle: false,    // Pretty much just if we're resetting rn
+    ResetTimer: 128,      // How lnong to reset for
+    centering: 0,         // I don't remember
+    level: 'Town',        // Level naming :3
+    leveltimer: 120,      // How long to show level name
+    leveltimerbase: 120,  // For changing levels
+    levelnum: 1,          // Keep track of current level
+    levelchangewait: 120, // to make sure it doesn't change every frame
 }
 
 // Player stats
@@ -53,8 +58,8 @@ const player = {
     falling: false,   // Is the player falling
     standing: false,  // Is the player standing
     standingTimer: 0, // Countdown per subframe
-    standingFrame: 0,  // Which frame of the stand cycle is it
-    lives: 5
+    standingFrame: 0, // Which frame of the stand cycle is it
+    lives: 5          // How many times you can get blackout drunk till you die
 };
 
 player.health = player.healthValue.toString(); // Health Points string
@@ -67,25 +72,25 @@ const keys = {};      // For window.addEventListener, used to help format keystr
 
 function GameReset() {
     if (player.lives > 0) {
-    player.x = 160;         // Reset player x pos
-    player.y = 240;         // Reset player y pos
-    player.facing = 1;      // Reset where player is facing
-    player.standing = true; // Start standing animation
-    GameData.ResetCycle = true;
-    console.log("Game Reset")
+    player.x = 160;             // Reset player x pos
+    player.y = 240;             // Reset player y pos
+    player.facing = 1;          // Reset where player is facing
+    player.standing = true;     // Start standing animation
+    GameData.ResetCycle = true; // Just gotta let everyone know what we're doing
+    console.log("Game Reset")   // Debug slop
     }
     if (player.lives <= 0) {
-            player.x = 160;         // Reset player x pos
-    player.y = 240;         // Reset player y pos
-    player.facing = 1;      // Reset where player is facing
-    Bottles.b1 = 0; // 1st bottle drinks left
-    Bottles.b2 = 0; // 2nd bottle drinks left
-    Bottles.b3 = 0; // 3rd bottle drinks left
-    Bottles.b4 = 0; // 4th bottle drinks left
-    Bottles.b5 = 0; // 5th bottle drinks left
-    Bottles.b6 = 0; // 6th bottle drinks left
-    Bottles.b7 = 0; // 7th bottle drinks left
-    player.lives = 5;
+         player.x = 160;   // Reset player x pos
+        player.y = 240;    // Reset player y pos
+        player.facing = 1; // Reset where player is facing
+        Bottles.b1 = 0;    // 1st bottle drinks left
+        Bottles.b2 = 0;    // 2nd bottle drinks left
+        Bottles.b3 = 0;    // 3rd bottle drinks left
+        Bottles.b4 = 0;    // 4th bottle drinks left
+        Bottles.b5 = 0;    // 5th bottle drinks left
+        Bottles.b6 = 0;    // 6th bottle drinks left
+        Bottles.b7 = 0;    // 7th bottle drinks left
+        player.lives = 5;  // Reset live count
     }
 }
 
@@ -99,7 +104,7 @@ window.addEventListener('keyup',   e => { keys[e.key.toLowerCase()] = false; });
 
 
 
-// Simple AABB collision (not used yet beyond floor)
+// Simple AABB collision (not even being used, loser boyfriend logic)
 function collides(a, b) {
     return a.x < b.x + b.w &&
            a.x + a.w > b.x &&
@@ -107,9 +112,14 @@ function collides(a, b) {
            a.y + a.h > b.y;
 }
 
-let NAUSEA_FRAMES = 4096;
-function update() {
-    
+let NAUSEA_FRAMES = 4096; // How long nausea lasts
+function update() { // This fuckin thing
+    if (GameData.levelchangewait > 0) { // If waiting to change level
+    GameData.levelchangewait--; //decrement
+    } else if (keys['r']) {if (GameData.levelnum ==1) {GameData.levelnum=2; GameData.leveltimer = GameData.leveltimerbase; GameData.levelchangewait = GameData.leveltimerbase;}
+                                       else if (GameData.levelnum ==2) {GameData.levelnum=1; GameData.leveltimer = GameData.leveltimerbase; GameData.levelchangewait = GameData.leveltimerbase;}}  // If pressed r, change level
+    // Stole from movement input, i feel like there's a better way to do ts
+
     //// Input Logic
     //
 
@@ -121,10 +131,10 @@ function update() {
 
     // Drinking animation speed
 
-const DRINK_FRAMES_PER_SUBFRAME = 16;
-const STAND_FRAMES_PER_SUBGRAME = 64;
+const DRINK_FRAMES_PER_SUBFRAME = 16; // how long a frame lasts
+const STAND_FRAMES_PER_SUBGRAME = 64; // how long a different frame lasts
 
-const BASE_NAUSEA_FRAMES = 4096;
+const BASE_NAUSEA_FRAMES = 4096; // resetting nausea 
 
     // Drinking Input
 
@@ -135,51 +145,51 @@ if (keys['e'] && !player.drinking && player.grounded && player.canmove && !GameD
     player.drinkTimer = DRINK_FRAMES_PER_SUBFRAME;                        // Reset Drinking timer
 }
 
-if (player.nauseaValue > 0) {
-    NAUSEA_FRAMES--;
-    if (NAUSEA_FRAMES == 0) {
-        player.nauseaValue--;
+if (player.nauseaValue > 0) { // if nauseated
+    NAUSEA_FRAMES--; // decrement
+    if (NAUSEA_FRAMES == 0) {                          // if nausea length finished
+        player.nauseaValue--;                          // Lower neasea
         player.nausea = player.nauseaValue.toString(); // Nausea Points string
-        NAUSEA_FRAMES = BASE_NAUSEA_FRAMES;
+        NAUSEA_FRAMES = BASE_NAUSEA_FRAMES;            // Reset for next cycle
     }
 }
 
 if (player.nauseaValue == 10 && !player.falling) { // If player is drunk and not already falling
-    player.drinking = false;
-    player.falling = true; // Start falling
-    player.canmove = false; // Stop movement
-    player.FallFrame = 0; // Reset fall animation
+    player.drinking = false;    // Can't drink while falling
+    player.falling = true;      // Start falling
+    player.canmove = false;     // Stop movement
+    player.FallFrame = 0;       // Reset fall animation
     if (player.FallFrame < 3) { // If within fall frame range
     player.FallTimer = DRINK_FRAMES_PER_SUBFRAME; } // Reset fall timer
 }
 
-if (player.falling) {
-    player.FallTimer--;
-    if (player.FallTimer <= 0) {
-        player.FallFrame++;
-        player.FallTimer = DRINK_FRAMES_PER_SUBFRAME;
-        if (player.FallFrame >= 3) {
-            player.falling = false;
-            player.canmove = true;
-            player.FallFrame = 0;
-            player.nauseaValue = 0;
-            player.nausea = player.nauseaValue.toString(); // Nausea Points string
-            player.standingTimer = STAND_FRAMES_PER_SUBGRAME;
-            GameReset();
+if (player.falling) { // If forgot to lock in and start falling
+    player.FallTimer--; // Decrement timer
+    if (player.FallTimer <= 0) { //If done counting
+        player.FallFrame++;                           //Increment frame
+        player.FallTimer = DRINK_FRAMES_PER_SUBFRAME; // Reset that shii
+        if (player.FallFrame >= 3) { // If at end
+            player.falling = false;                           // stop falling dumbass
+            player.canmove = true;                            // start walking dumbass
+            player.FallFrame = 0;                             // reset fall for next fall
+            player.nauseaValue = 0;                           // reset nausea so we can drink more!!!
+            player.nausea = player.nauseaValue.toString();    // Nausea Points string
+            player.standingTimer = STAND_FRAMES_PER_SUBGRAME; // Reset standing
+            GameReset();                                      // Reset game
         }
     }
 }
-if (player.standing) {
-    player.canmove = false
-    player.standingTimer--;
-    if (player.standingTimer <= 0) {
-        player.standingFrame++;
-        player.standingTimer = STAND_FRAMES_PER_SUBGRAME;
+if (player.standing) { // If we tryna stand back up
+    player.canmove = false  // Can't move asshole
+    player.standingTimer--; // Decrement
+    if (player.standingTimer <= 0) { // If frame over
+        player.standingFrame++;                           // Try standing a bit more
+        player.standingTimer = STAND_FRAMES_PER_SUBGRAME; // Reset timer
     }
-    if (player.standingFrame >= 2) {
-        player.standing = false;
-        player.canmove = true;
-        player.standingFrame = 0;
+    if (player.standingFrame >= 2) { // If done standing
+        player.standing = false;  // Well stop standing
+        player.canmove = true;    // Smart moving asshole
+        player.standingFrame = 0; // also reset animation
     }
 }
 
@@ -199,10 +209,10 @@ if (player.drinking) {                                 // If player is drinking
 }
     // Player movement logic
 
-    if (dx !== 0) {                    // If moving
-        player.x += dx;                // Move player by speed
-        player.facing = Math.sign(dx); // Change which way player is facing
-        player.IsWalking = true;       // Activate walking animation
+    if (dx !== 0) { // If moving
+        player.x += dx;                               // Move player by speed
+        player.facing = Math.sign(dx);                // Change which way player is facing
+        player.IsWalking = true;                      // Activate walking animation
         player.animTime += 0.22 * player.speed;       // Walk animation speed
     } else {
         player.IsWalking = false; // stop walking animation if not moving
@@ -268,6 +278,8 @@ const palette = {
   i: '#4d4d4d',   // Menu iron bright
   j: '#574032',   // Menu wood dark
   k: '#7a5e4c',   // Menu text
+  l: '#577696',   // l  (59519 px)
+  m: '#405c46',   // m  (17280 px)
 };
 
 const palette2 = {
@@ -277,30 +289,39 @@ k: 1,
 j: 0
 }
 
-const spritePalette = {
+const palette3 = {
+0: 'transparent',
+1: 'beige',
+}
+
+const housecolors = {
   0: 'transparent',        // always '0'
-  1: '#6e562e',   // 1  (1282 px)
-  2: '#875f46',   // 2  (868 px)
-  3: '#4d3f37',   // 3  (855 px)
-  4: '#614926',   // 4  (722 px)
-  5: '#4a2d15',   // 5  (598 px)
-  6: '#66512f',   // 6  (360 px)
-  7: '#4d3a1f',   // 7  (173 px)
-  8: '#362c1c',   // 8  (171 px)
-  9: '#5e4a29',   // 9  (160 px)
-  a: '#80522d',   // a  (153 px)
-  b: '#613e22',   // b  (122 px)
-  c: '#000000',   // c  (112 px)
-  d: '#4c5359',   // d  (97 px)
-  e: '#727b82',   // e  (94 px)
-  f: '#7d5841',   // f  (76 px)
-  g: '#734c2e',   // g  (64 px)
-  h: '#6b4f3d',   // h  (52 px)
-  i: '#6e4329',   // i  (43 px)
-  j: '#7d553e',   // j  (40 px)
-  k: '#4d3e26',   // k  (32 px)
-  l: '#573820',   // l  (15 px)
-  m: '#3b4246',   // m  (2 px)
+  a: '#4d3f37',   // a  (3699 px)
+  b: '#755038',   // b  (2253 px)
+  c: '#6e562e',   // c  (1367 px)
+  d: '#66502e',   // d  (841 px)
+  e: '#4f3f25',   // e  (616 px)
+  f: '#825439',   // f  (361 px)
+  g: '#4a2d15',   // g  (359 px)
+  h: '#5e391d',   // h  (301 px)
+  i: '#000000',   // i  (278 px)
+  j: '#663f29',   // j  (257 px)
+  k: '#727b82',   // k  (245 px)
+  l: '#42342c',   // l  (200 px)
+  m: '#343c42',   // m  (132 px)
+  n: '#6e4329',   // n  (116 px)
+  o: '#6b4f3d',   // o  (112 px)
+  p: '#57361b',   // p  (96 px)
+  q: '#4c5359',   // q  (89 px)
+  r: '#565d63',   // r  (87 px)
+  s: '#4d2f18',   // s  (84 px)
+  t: '#7d5841',   // t  (78 px)
+  u: '#875f46',   // u  (60 px)
+  v: '#7d553e',   // v  (54 px)
+  w: '#734c2e',   // w  (24 px)
+  x: '#80522d',   // x  (24 px)
+  y: '#613e22',   // y  (9 px)
+  z: '#4d3e26',   // z  (1 px)
 };
 //
 ////// Sprites
@@ -596,11 +617,6 @@ const PlayerFall1 = [
 
 
 const PlayerFall2 = [
-  "00000000000000000000000000",
-  "00000000000000000000000000",
-  "00000000000000000000000000",
-  "00000000000000000000000000",
-  "00000000000000000000000000",
   "00000000100000000000000000",
   "00000011000000000000000000",
   "00000141000000000000000000",
@@ -639,12 +655,6 @@ const PlayerFall2 = [
 
 
 const PlayerFall3 = [
-  "00000000000000000000000000000",
-  "00000000000000000000000000000",
-  "00000000000000000000000000000",
-  "00000000000000000000000000000",
-  "00000000000000000000000000000",
-  "00000000000000000000000000000",
   "00000000000000000000000000000",
   "00000000000000000000000000000",
   "00000000000000000000000000000",
@@ -722,7 +732,6 @@ const PlayerStand1 = [
 
 
 const PlayerStand2 = [
-  "000000000000000000000000000000",
   "000000000000000000000000000000",
   "000000000000000000000000000000",
   "000000000000000001110000000000",
@@ -1077,63 +1086,128 @@ const font = {
 };
 
 const House1 = [
-  "444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
-  "411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111114",
-  "466666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666644",
-  "041111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111140",
-  "041111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111140",
-  "044666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666664440",
-  "004111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111114000",
-  "004466666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666664000",
-  "000444111113333333333333333333333333333333333333333333333341111933333333333333333339111143333333333333333333333333311114440000",
-  "0000041111322222223222222232222222322222223222222232222222411119223jjjjjjj3222222239111142322222223222222232222222311114000000",
-  "0000041111322222223222222232222222322222223222222232222222411119223jjjjjjj3222222239111142322222223222222232222222311114000000",
-  "000004111133333333333333333333333333333333333333333333333441111993333333333333333399111144333333333333333333333333311114000000",
-  "000004111144444444444444444444444444444444444444444444444411111199999999999999999991111114444444444444444444444444411114000000",
-  "000004111111477777774888884888884888884888884777777741111111111111111111111111111111111111111111111111111111111111111114000000",
-  "000004111111477777774884884889884884884884884777777741111111111111111111111111111111111111111111111111111111111111111114000000",
-  "000004111111477777774884444889884884444884444777777741111111199944444444444444444444411111111111111111111111111111111114000000",
-  "00000411111147777777488477488888488884488884777777774111111114cccccccccccccccccccccc411111111111111111111111111111111114000000",
-  "00000411114444777777488477488488488444488444777777744444411114cc5555555555555555555c411114444444444444444444444444411114000000",
-  "00000411114444777777488444488488488477488444477777744232241114cb5555555555555555555c411144223hhhhhhh32222222322222411114000000",
-  "00000411114224777777488488488488488477488488477777742232241114cc558b88b88b88b88b855c411142223hhhhhhh32222222322222411114000000",
-  "00000411114334777777488888488488488477488888477777743333341114cb55lbbbbbbbbbbbbbl55c411143333333333333333333333333411114000000",
-  "00000411114fff4444444444444444444444444444444444444ffffff41114cc558b88b88b88b88b855c411142222222322222223fffffff32411114000000",
-  "00000411114fffffff32222222322222223iiiiiii322222223ffffff41114cb55lbbbbbbbbbbbbbl55c411142222222322222223fffffff32411114000000",
-  "00000411114333333777777777777777777777777777777733333333341114cc558b88b88b88b88b855c411143333333333333333333333333411114000000",
-  "00000411114222322kkk77777777777777777777777777kk22222232241114cc55lbbbbbbbbbbbbbl55c41114fff3222222232222222322222411114000000",
-  "0000041111422232299kkkkkkkkkkkkkkkkkkkkkkkkkkk9922222232241114cc558b88b88b88b88b855c41114fff3222222232222222322222411114000000",
-  "0000041111433333399aaaaaaaaaaaaaaaaaaaaaaaaaaa9933333333341114cc55lbbbbbbbbbbbbbl55c411143333333333333333333333333411114000000",
-  "0000041111422222299aaaaaaaaaaaaaaaaaaaaaaaaaaa9922322222241114cc558b88b88b88b88b855c41114jjjjjjj322222223222222232411114000000",
-  "0000041111422222299aaaaaaaaaaaaaaaaaaaaaaaaaaa9922322222241114cc55lbbbbbbbbbbbbbl55c41114jjjjjjj322222223222222232411114000000",
-  "0000041111433333399aaa555555555555555555555aaa9933333333341114cc558l88l88l88l88l855c411143333333333333333333333333411114000000",
-  "00000411114iii32299aa5555aa55aa55aaa5a55a555aa9922222232241114cc5555555555555555555c41114iii32222222322222223hhhhh411114000000",
-  "00000411114iii32299aa555a55a5a5a5a555aa5a555aa9922222232241114cc5555555555555555d55c41114iii32222222322222223hhhhh411114000000",
-  "0000041111433333399aa555a55a5aa55aa55a5aa555aa9933333333341114cc5555555555555eeeed5c411143333333333333333333333333411114000000",
-  "0000041111422222299aa555a55a5a555a555a55a555aa99223jjjjjj41114cc5555555555555555d55c411142222222322222223222222232411114000000",
-  "0000041111422222299aa5555aa55a555aaa5a55a555aa99223jjjjjj41114cc5555555555555555555c411142222222322222223222222232411114000000",
-  "0000041111433333399aaa555555555555555555555aaa9933333333341114cc5555555555555555555c411143333333333333333333333333411114000000",
-  "0000041111422232299gggggggggggbbbbbbbbbbgggggg9922222232241114cc5555555555555555555c41114222322222223fffffff322222411114000000",
-  "0000041111422232299ggggggggg55b55555555bgggggg9922222232241114cc5555555555555555555c41114222322222223fffffff322222411114000000",
-  "0000041111433333399ggggggggg55bb555555bbgggggg9933333333341114cc5555555555555555555c411143333333333333333333333333411114000000",
-  "00000411114ffffff99gggg5555555555555555555555g99ff322222241114cc5555555555555555555c41114iiiiiii322222223222222232411114000000",
-  "00000411114ffffff99gggg55gggggbbbbbbbbbbgg555g99ff322222241114cc5555555555555555555c41114iiiiiii322222223222222232411114000000",
-  "00000411114333333999999999999999999999999999999933333333341114cc5555555555555555555c411143333333333333333333333333411114000000",
-  "00000411114222322999999999999999999999999999999922222232241114cc5555555555555555555c411142223hhhhhhh322222223iiiii411114000000",
-  "00000411114222322222223222222232222222322222223222222232241114cb5555555555555555555c411142223hhhhhhh322222223iiiii411114000000",
-  "00000411114333333333333333333333333333333333333333333333341114cc5555555555555555555c411143333333333333333333333333411114000000",
-  "0000041111422222223hhhhhhh322222223222222232222222322222241114cb5555555555555555555c411142222222322222223222222232411114000000",
-  "0000041111422222223hhhhhhh322222223222222232222222322222241114cc5555555555555555555c411142222222322222223222222232411114000000",
-  "00000411114333333333333333333333333333333333333333333333341114cb5555555555555555555c411143333333333333333333333333411114000000",
-  "0000041111422232222222322222223222222232222222322222223ff41114cc5555555555555555555c411142223222222232222222322222411114000000",
-  "0000041111422232222222322222223222222232222222322222223ff44114meeeeeeeeeeeeeeeeeeeee411442223222222232222222322222411114000000",
-  "00000411114333333333333333333333333333333333333333333333334444mddeeeeeeeeeeeeeeeeedd444433333333333333333333333333411114000000",
-  "0000004444000000000000000000000000000000000000000000000000000eedddddddddddddddddddddee0000000000000000000000000000044440000000",
-  "0000000000000000000000000000000000000000000000000000000000000eeedddddddddddddddddddeee0000000000000000000000000000000000000000",
-  "0000000000000000000000000000000000000000000000000000000000000deeeeeeeeeeeeeeeeeeeeeeed0000000000000000000000000000000000000000",
-  "0000000000000000000000000000000000000000000000000000000000000dddeeeeeeeeeeeeeeeeeeeddd0000000000000000000000000000000000000000",
-  "00000000000000000000000000000000000000000000000000000000000000ddddddddddddddddddddddd00000000000000000000000000000000000000000",
-  "0000000000000000000000000000000000000000000000000000000000000000ddddddddddddddddddd0000000000000000000000000000000000000000000",
+  "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "eecccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccee",
+  "0eedddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddee0",
+  "00eccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccce00",
+  "00eedddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddee00",
+  "000eccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccce000",
+  "000eccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccce000",
+  "000eddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddde000",
+  "000ecdceeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdcebabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabecdce000",
+  "000ecdcebabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdcebbbbabbbbabbbbabbbbabbbbabbbbaffffabbbbauuuuabbbbaooooabbbbabbbbannnnabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbecdce000",
+  "000ecdcebbbbabbbbabbbbabbbbabbbbabbbbaffffabbbbauuuuabbbbaooooabbbbabbbbannnnabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdcebabbbbabbbbaffffabbbbabbbbattttabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbawwwwabbbbattttabbbbabbbbabbbbaooooabbbbabbbbavvvvabbbbabbbbabecdce000",
+  "000ecdcebabbbbabbbbaffffabbbbabbbbattttabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbawwwwabbbbattttabbbbabbbbabbbbaooooabbbbabbbbavvvvabbbbabbbbabecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdcebbbbauuuuabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaooooabbbbabbbbabbbbabbbbannnnabbbbabbbbaffffabbbbannnnabbbbauuuuabbbecdce000",
+  "000ecdcebbbbauuuuabbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbabbbbabbbbaooooabbbbabbbbabbbbabbbbannnnabbbbabbbbaffffabbbbannnnabbbbauuuuabbbecdce000",
+  "000ecdceaaaaaaaaaaaaaacccccccccccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdceaaaaccccccccccccccccccccccccccccccccccccccccccccccccccccccccaabbbbabbbbabbbbattttabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabecdce000",
+  "000ecdceyyyaaddddddddddddddddddddddddddddddddddddddddddddddddddddddaaabbbbabbbbabbbbattttabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabecdce000",
+  "000ecdceyyyyaccccccccccccccccccccccccccccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdceaaaaaadiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiidaabbbbauuuuabbbbattttabbbbabbbbaooooavvvvabbbbabbbbabbbbabbbbabbbbabbbbabbbecdce000",
+  "000ecdcebabbbaaippppjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiaaabbbbauuuuabbbbattttabbbbabbbbaooooavvvvabbbbabbbbabbbbabbbbabbbbabbbbabbbecdce000",
+  "000ecdcebabbbbaippppjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaecdce000",
+  "000ecdceaaaaaaaippppffffffffffffffffffffffffffffffffffffffffjjjjiabbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbauuuuabbbbabbbbabbbbaooooabecdce000",
+  "000ecdcebbbbabaipppfffffffffgggggfgggggfgggggfggffggfffffffffjjjiabbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaooabecdce000",
+  "000ecdcebbbbabaippffffffffffggfggfggfggfggfggfgggfggffffffffffjjiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaccccccccccccccccccccccccccccccaaaaaecdce000",
+  "000ecdceaaaaaaaippffffffffffggfggfggfggfggffffggggggffffffffffjjiababbbbabbbbaffffabbbbavvvvabbbbabbbbabbacddddddddddddddddddddddddddddcaabbbecdce000",
+  "000ecdcebavvvvaippffffffffffggfggfggggffggggffggfgggffffffffffjjiababbbbabbbbaffffabbbbavvvvabbbbabbbbabbacdccccccccccccccccccccccccccdcaaaaaecdce000",
+  "000ecdcebavvvvaippffffffffffggfggfggffffggffffggffggffffffffffjjiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiiiiiiiiiiiiiiiiiiiiiiicdcabbabecdce000",
+  "000ecdceaaaaaaaippffffffffffggfggfggffffggffffggffggffffffffffjjiabbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdceaaaaaaaippffffffffffggfggfggffffggfggfggffggffffffffffjjiabbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebbbbayaipppfffffffffgggggfggffffgggggfggffggfffffffffnjjiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdcigaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdcebbbbayaippppffffffffffffffffffffffffffffffffffffffffnnjjiababbbbabbbbabbbbabbbbaxxxxaooooabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdceaaaaaaaippppjnnhnhhnhhnhhnhhnnhhnhhnhhnhhnnnnnnnnnnnnjjjiababbbbabbbbabbbbabbbbaxxxxaooooabbbbabbacdcigaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebabbbbaippppjjnhnhhnhhnhhnhhnnhhnhhnhhnhhnnnnnnhhhnnjjjjiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdcebabbbbaippppjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjhhhhjjjjiabbbattttabbbbabbbbabbbbannnnabbbbattttaacdcigaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdceaaaaaaaippppjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjhhhhhhjjjiabbbattttabbbbabbbbabbbbannnnabbbbattttaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdceuuuuabaippppjjjjjsssssssssssssssssssssssssssssssssssssssiaaaaaazaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdceuuuuabaippppjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiabannnnabbbbabbbbabbbbabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdceaaaaaaaippppjjjjjjssssssssssssssssssssssssssssssssssssssiabannnnabbbbabbbbabbbbabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebaxxxxaippppjjjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaooabecdce000",
+  "000ecdcebaxxxxaippppjjjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiabbbabbbbabbbbabbbbaooooabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaooabecdce000",
+  "000ecdceaaaaaaaippppjjjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiabbbabbbbabbbbabbbbaooooabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdceaaaaaaaippppjjjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaatttecdce000",
+  "000ecdcevvvvabaippppjjjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiababbbbaooooabbbbabbbbabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaatttecdce000",
+  "000ecdcevvvvabaippppjjjjjjjshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiababbbbaooooabbbbabbbbabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdceaaaaaaaippppggggggggggggggggggggggggggggggggggggggggggggiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdcebabbbbaipppgggggggggggggggggggggggggggggggggggggggggggggiabbbaooooabbbbabbbbattttabbbbawwwwabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdcebabbbbaippggggggggggggggggggggggggggggggggggggggggggggggiabbbaooooabbbbabbbbattttabbbbawwwwabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdceaaaaaaaipgggggggggggggggggggggggggggggggggggggggggggggggiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaqqaaicdcaavvvecdce000",
+  "000ecdcexxxxaaaiggggggggggggggggggggggggggggggggggggggggggggggggiaaabbbbavvvvabbbbabbbbabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaakkkkkkqaicdcaavvvecdce000",
+  "000ecdcexxxxaaccccccccccccccccccccccccccccccccccccccccccccccccccccaabbbbavvvvabbbbabbbbabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaakkkkkkqaicdcaaaaaecdce000",
+  "000ecdceaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaqqaaicdcaaaaaecdce000",
+  "000ecdcebabbbbaccccccccccccccccccccccccccccccccccccccccccccccccccabbbabbbbaffffabbbbabbbbabbbbabbbbannnnaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdcebabbbbaaddddddddddddddddddddddddddddddddddddddddddddddddaabbbabbbbaffffabbbbabbbbabbbbabbbbannnnaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaffffabbbbabbbbattttabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaoooecdce000",
+  "000ecdcebbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaffffabbbbabbbbattttabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaoooecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebannnnaooooabbbbabbbbabbbbabbbbaooooabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdcebannnnaooooabbbbabbbbabbbbabbbbaooooabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebbbbabbbbabbbbaooooabbbbabbbbabbbbabbbbannnnaooooabbbbabbbbabbbbabbbbabbbbabbbbabbbbannnnabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdcebbbbabbbbabbbbaooooabbbbabbbbabbbbabbbbannnnaooooabbbbabbbbabbbbabbbbabbbbabbbbabbbbannnnabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdcigaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcebabbbbabbbbabbbbabbbbabbbbattttabbbbabbbbabbbbabbbbabbbbawwwwabbbbabbbbabbbbabbbbabbbbabbbbabbbbaacdciiaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdcebabbbbabbbbabbbbabbbbabbbbattttabbbbabbbbabbbbabbbbabbbbawwwwabbbbabbbbabbbbabbbbabbbbabbbbabbbbaacdcigaaaaaaaaaaaaaaaaaaaaaicdcabbabecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdceuuuuabbbbabbbbabbbbabbbbabbbbabbbbauuuuabbbbabbbbabbbbabbbbabbbbabbbbabbbbaffffabbbbabbbbabbbbabbacdcigaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdceuuuuabbbbabbbbabbbbabbbbabbbbabbbbauuuuabbbbabbbbabbbbabbbbabbbbabbbbabbbbaffffabbbbabbbbabbbbabbacdciiaaaaaaaaaaaaaaaaaaaaaicdcaabbbecdce000",
+  "000ecdceaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacdciiaaaaaaaaaaaaaaaaaaaaaicdcaaaaaecdce000",
+  "000ecdcellllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllccciiiiiiiiiiiiiiiiiiiiiiiiccclllllecdce000",
+  "00eecdceelllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllmmkkrkkkkkkkkkkkkkkkkkkkkkkkkqkkmmlleecdcee00",
+  "00eccdcce00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmkkrkkkkkkkkkkkkkkkkkkkkkkkkqkkmm00eccdcce00",
+  "00ecdcdce00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmrkkrkkkkkkkkkkkkkkkkkkkkkkqkkqmm00ecdcdce00",
+  "00eccccce00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmrkkrkkkkkkkkkkkkkkkkkkkkkkqkkqmm00eccccce00",
+  "00eecccee00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmrkkrrrrkkkkkkkkkkkkkkkkkqqqkkqmm00eecccee00",
+  "000eeeee000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmrkkkrrrrrrkkkkkkkkkkkqqqqqkkkqmm000eeeee000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmrrkkrrrrrrrrrrkkkqqqqqqqqqkkqqmm00000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmrkkkkkrrrrrrrrrqqqqqqqqkkkkqmmm00000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmrrkkkkkkkrrrrrqqqqqqkkkkkkqqmmm00000000000",
+  "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmrkkkkkkkkkkkrqqkkkkkkkkkkqmmm000000000000",
+  "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmrrrrkkkkkkkkkkkkkkkkkkkqqqmmm000000000000",
+  "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmrrrrrrkkkkkkkkkkkkkqqqqqmmm0000000000000",
+  "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmrrrrrrrrrrkkkkkqqqqqqqqqmmm0000000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmmmrrrrrrrrrrqqqqqqqqqmmmm00000000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmmmmmmrrrrrrqqqqqqqmmmmmmm00000000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmmmmmmmrrqqqmmmmmmmmm0000000000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmmmmmmmmmmmmmmm0000000000000000000",
+  "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000mmmmmmmmm00000000000000000000000",
+];
+
+const background = [ // Currently used in the bar and outside
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllll",
+  "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+  "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+  "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+  "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+  "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
 ];
 
 
@@ -1146,10 +1220,6 @@ function flipSprite(spriteData) {
 const PIXEL_SIZE = 1;   // Changes size of pixels
 
 function drawPixelSprite(spriteData, screenX, screenY, CurrentPalette) { // Draw function: Sprite, horizontal pos, vertical pos
-    if (!Array.isArray(spriteData) || spriteData.length === 0) {
-        console.warn("drawPixelSprite: empty or invalid sprite data"); // Sprite warning
-        return;
-    }
 
     // Height = number of rows
 
@@ -1168,13 +1238,46 @@ for (let y = 0; y < spriteHeight; y++) { // Go through full height
         
         const color = CurrentPalette[char];  // Color of Pixel equals color(pixel)
         
-        if (color && color !== 'transparent') { // If there's a color and it's not transparent
+        if (color !== 'transparent') { // If there's a color and it's not transparent
             ctx.fillStyle = color;              // Fill color is color
             ctx.fillRect(                       // Fill a pixel
                 screenX + x * PIXEL_SIZE,       // Position x
                 screenY + y * PIXEL_SIZE,       // Position y
                 PIXEL_SIZE,                     // Width
                 PIXEL_SIZE                      // Height
+            );
+        }
+    }   
+    }
+}
+
+// only used for background to speed up performance
+function drawPixelSprite2(spriteData, screenX, screenY, CurrentPalette) { // Draw function: Sprite, horizontal pos, vertical pos
+
+    // Height = number of rows
+
+    const spriteHeight = spriteData.length;
+
+    // Width = length of the top row
+
+    const spriteWidth = spriteData[0].length;
+
+// Inside the nested for-loops:
+for (let y = 0; y < spriteHeight; y++) { // Go through full height
+    const row = spriteData[y];           // read single row
+    
+    for (let x = 0; x < row.length; x++) { // go through full width
+        const char = row[x];               // Read individual character
+        
+        const color = CurrentPalette[char];  // Color of Pixel equals color(pixel)
+        
+        if (color !== 'transparent') { // If there's a color and it's not transparent
+            ctx.fillStyle = color;              // Fill color is color
+            ctx.fillRect(                       // Fill a pixel
+                screenX + x * PIXEL_SIZE*10,       // Position x
+                screenY + y * PIXEL_SIZE*10,       // Position y
+                PIXEL_SIZE*10,                     // Width
+                PIXEL_SIZE*10                      // Height
             );
         }
     }   
@@ -1336,26 +1439,83 @@ function drawText(str, startX, startY, CurrentPalette, gap) { // text, x pos, y 
   }
 }
 
-    if (!GameData.ResetCycle) {
+    if (!GameData.ResetCycle && GameData.levelnum == 1) {
     //Draw
-    ctx.fillStyle = '#494949'; // Background colour
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT); // Fill everything with background
+    console.log("Frame");
 
 // Draw game
-drawPixelSprite(Bottle7Sprite, 105, 2, palette); // bottle 7
-drawPixelSprite(Bottle6Sprite, 121, 2, palette); // bottle 6
-drawPixelSprite(Bottle5Sprite, 137, 2, palette); // bottle 5
-drawPixelSprite(Bottle4Sprite, 153, 2, palette); // bottle 4
-drawPixelSprite(Bottle3Sprite, 169, 2, palette); // bottle 3
-drawPixelSprite(Bottle2Sprite, 185, 2, palette); // bottle 2
-drawPixelSprite(Bottle1Sprite, 201, 2, palette); // bottle 1
+drawPixelSprite2(background, 0, 0, palette)
+    function drawAllBottles(startX, y, palette) {
+        const bottleSprites = [
+            Bottle7Sprite,
+            Bottle6Sprite,
+            Bottle5Sprite,
+            Bottle4Sprite,
+            Bottle3Sprite,
+            Bottle2Sprite,
+            Bottle1Sprite
+      ];
+        let x = startX;
+        for (let sprite of bottleSprites) {
+           drawPixelSprite(sprite, x, y, palette);
+         x += 16; // spacing between bottles
+      }
+}
+// usage:
+drawAllBottles(105, 2, palette);
+
 drawPixelSprite(Menu,          0,   0, palette); // Menu
 drawText(player.health,        54, 32, palette, 1); // Menu health amount
 drawText(player.nausea,        81,  4, palette, 1); // Menu nausea amount
 drawText(player.gold,          256, 4, palette, 1);// Menu gold amount
 drawText(player.mp,           246, 32, palette, 1); // Menu mp amount
-drawPixelSprite(House1, 25, 183, spritePalette); // bottle 2
+drawPixelSprite(House1, 10, 140, housecolors); // bottle 2
 drawPixelSprite(currentSprite, px, py, palette, 1); // Draw player
+
+GameData.level = "town"
+if (GameData.leveltimer > 0) {
+    GameData.leveltimer--;
+    drawText(`Level is ${GameData.level}`,           GAME_WIDTH/2.65, 50, palette3, -0.5); // Menu mp amount
+}
+}
+
+    if (!GameData.ResetCycle && GameData.levelnum == 2) {
+    //Draw
+    console.log("Frame");
+
+// Draw game
+drawPixelSprite2(background, 0, 0, housecolors)
+    function drawAllBottles(startX, y, palette) {
+        const bottleSprites = [
+            Bottle7Sprite,
+            Bottle6Sprite,
+            Bottle5Sprite,
+            Bottle4Sprite,
+            Bottle3Sprite,
+            Bottle2Sprite,
+            Bottle1Sprite
+      ];
+        let x = startX;
+        for (let sprite of bottleSprites) {
+           drawPixelSprite(sprite, x, y, palette);
+         x += 16; // spacing between bottles
+      }
+}
+// usage:
+drawAllBottles(105, 2, palette);
+
+drawPixelSprite(Menu,          0,   0, palette); // Menu
+drawText(player.health,        54, 32, palette, 1); // Menu health amount
+drawText(player.nausea,        81,  4, palette, 1); // Menu nausea amount
+drawText(player.gold,          256, 4, palette, 1);// Menu gold amount
+drawText(player.mp,           246, 32, palette, 1); // Menu mp amount
+drawPixelSprite(currentSprite, px, py, palette, 1); // Draw player
+
+GameData.level = "bar"
+if (GameData.leveltimer > 0) {
+    GameData.leveltimer--;
+    drawText(`Level is ${GameData.level}`,           GAME_WIDTH/2.65, 50, palette3, -0.5); // Menu mp amount
+}
 }
 
 if (GameData.ResetCycle && player.lives > 0) {
@@ -1374,11 +1534,11 @@ if (GameData.ResetCycle && player.lives > 0) {
 
 }
 
-if (GameData.ResetCycle && player.lives <= 0) {
+if (player.lives <= 0) {
     ctx.fillStyle = '#212121'; // Background colour
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT); // Fill everything with background
     drawText("you have died", GAME_WIDTH/2 - GameData.centering, 100, palette2, -1);
-    drawText( `${player.lives} Lives left`, GAME_WIDTH/2 - GameData.centering, 110, palette2, -1);
+    drawText( "dead as hell", GAME_WIDTH/2 - GameData.centering, 110, palette2, -1);
     console.log("resetting");
     GameData.ResetTimer--;
     if (GameData.ResetTimer == 0) {
