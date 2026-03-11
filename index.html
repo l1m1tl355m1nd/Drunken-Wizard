@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Drunken Wizard – Fireball Mayhem</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    
+    <section class="sidebar">
+        
+        <header>
+            <h1>DRUNKEN WIZARD</h1>
+            <h3>Fireball • Chaos • Regret</h3>
+        </header>
+
+        <div class="controls-info">
+            <h4>Controls</h4>
+            <ul>
+                <li>← ↑ → ↓ / WASD → move</li>
+                <li>E: Cast Fireball</li>
+            </ul>
+            <p class="tip">Don't drink too much, you might fall over</p>
+
+            <button id="how-to-play" class="howto-btn">How to play.</button>
+        </div>
+
+        <footer>
+            <p>J.A Millsap Web Services - 2026 🔥🧙‍♂️</p>
+        </footer>
+    </section>
+
+<main>
+    <div class="canvas-crt-wrapper">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+</main>
+
+    <div id="intro-overlay" class="intro-overlay hidden">
+        <div class="intro-content">
+            <button class="close-btn">×</button>
+            <h2>Thou art a magnificent disaster</h2>
+            <p>You are the most <strong>infamous</strong> wizard known. A master of the fireball.</p>
+            <p>Taverns empty at your name. Police dread you, and adventurers avoid you.</p>
+            <p><strong>Pro tips:</strong><br>
+            - Stealing causes police to look for you.<br>
+            - Drinking makes you stronger but sloppier.<br>
+            - Sobriety makes you slow.</p>
+        </div>
+    </div>
+
+    <!-- Toggle script -->
+    <script>
+        const howtoBtn = document.getElementById('how-to-play');
+        const overlay = document.getElementById('intro-overlay');
+        const closeBtn = document.querySelector('.close-btn');
+
+        howtoBtn?.addEventListener('click', () => overlay.classList.remove('hidden'));
+        closeBtn?.addEventListener('click', () => overlay.classList.add('hidden'));
+        overlay?.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.add('hidden'); });
+    </script>
+
+    <script src="script.js"></script>
+</body>
+</html>
