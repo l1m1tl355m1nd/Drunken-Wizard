@@ -27,9 +27,21 @@ const GameData = {
     centering: 0,         // I don't remember
     level: 'Town',        // Level naming :3
     leveltimer: 120,      // How long to show level name
+    leveltimer2: 0,
     leveltimerbase: 120,  // For changing levels
     levelnum: 1,          // Keep track of current level
     levelchangewait: 120, // to make sure it doesn't change every frame
+    debug: true,
+    walkinganim: false,
+}
+
+const objs = {
+    door: {
+        x: 121,
+        y: 164,
+        w: 21,
+        h: 60  
+    }
 }
 
 // Player stats
@@ -104,7 +116,7 @@ window.addEventListener('keyup',   e => { keys[e.key.toLowerCase()] = false; });
 
 
 
-// Simple AABB collision (not even being used, loser boyfriend logic)
+// Simple AABB collision (loser boyfriend logic)
 function collides(a, b) {
     return a.x < b.x + b.w &&
            a.x + a.w > b.x &&
@@ -113,19 +125,39 @@ function collides(a, b) {
 }
 
 let NAUSEA_FRAMES = 4096; // How long nausea lasts
+
 function update() { // This fuckin thing
+    let dx = 0;
     if (GameData.levelchangewait > 0) { // If waiting to change level
     GameData.levelchangewait--; //decrement
-    } else if (keys['r']) {if (GameData.levelnum ==1) {GameData.levelnum=2; GameData.leveltimer = GameData.leveltimerbase; GameData.levelchangewait = GameData.leveltimerbase;}
-                                       else if (GameData.levelnum ==2) {GameData.levelnum=1; GameData.leveltimer = GameData.leveltimerbase; GameData.levelchangewait = GameData.leveltimerbase;}}  // If pressed r, change level
-    // Stole from movement input, i feel like there's a better way to do ts
+    } else if (keys['r']) {levelchange();}  // If pressed r, change level
 
     //// Input Logic
     //
+function levelchange() { // This changes the level ( ˶°ㅁ°) !!
+    if (GameData.levelnum == 1) {if (collides(player, objs.door) == true) {GameData.walkinganim = true; GameData.levelchangewait = 120}}                    // it's long, im not explaining it
+    else if (GameData.levelnum == 2 && GameData.levelchangewait == 0) {reset(GameData.leveltimer); reset(GameData.levelchangewait); GameData.levelnum = 1;} // this is longer (sob)
+}
 
+function reset(timer) { // Just resets stuff so I don't have to write so much
+    if (timer == GameData.leveltimer) {GameData.leveltimer = GameData.leveltimerbase}
+    else if (timer == GameData.leveltimer2) {GameData.leveltimer2 = GameData.leveltimerbase}
+    else if (timer == GameData.levelchangewait) {GameData.levelchangewait = GameData.leveltimerbase}
+}
+
+function between(x, min, max) { // From google believe it or not
+  return x >= min && x <= max;
+}
+
+if (GameData.walkinganim == true) // Activating this way cuz it lets the full animation work
+    { if (GameData.levelnum == 1) {walkin(120);}} // Level 1 walking anim
+function walkin(xpos) { // I plan on adding a y pos for a fuller animation
+    if (player.x > xpos) {player.canmove = false; dx -= player.speed;} // if to the right
+    if (player.x < xpos) {player.canmove = false; dx += player.speed;} // if to the left
+    if (between(player.x, xpos-1, xpos+1)) {reset(GameData.levelchangewait); reset(GameData.leveltimer); GameData.levelnum = 2; GameData.walkinganim = false; player.canmove = true;} // longest :O:
+}
 
     // Movement Input
-    let dx = 0;
     if (keys['arrowleft']  || keys['a']) { if (player.canmove == true) {dx -= player.speed;}} // If pressed a, move left
     if (keys['arrowright'] || keys['d']) {if (player.canmove == true) {dx += player.speed;}}  // If pressed d, move right
 
@@ -209,11 +241,12 @@ if (player.drinking) {                                 // If player is drinking
 }
     // Player movement logic
 
+    if (player.IsWalking) {player.animTime += 0.22 * player.speed;}       // Walk animation speed
+
     if (dx !== 0) { // If moving
         player.x += dx;                               // Move player by speed
+        player.IsWalking = true;  // Activate walking animation
         player.facing = Math.sign(dx);                // Change which way player is facing
-        player.IsWalking = true;                      // Activate walking animation
-        player.animTime += 0.22 * player.speed;       // Walk animation speed
     } else {
         player.IsWalking = false; // stop walking animation if not moving
     }
@@ -286,7 +319,7 @@ const palette2 = {
 0: 'transparent',
 1: 'white',
 k: 1,
-j: 0
+j: 'transparent'
 }
 
 const palette3 = {
@@ -1046,7 +1079,9 @@ const Menu = [
 
 
 const font = {
-    '0': ["0jjjjj0","jjkkkjj","jkkjkkj","jkkjkkj","jkkjkkj","jkkjkkj","jkkjkkj","jkkjkkj","jjkkkjj","0jjjjj0",],
+    '0': ["0jjjjj0",
+          "jjkkkjj",
+          "jkkjkkj","jkkjkkj","jkkjkkj","jkkjkkj","jkkjkkj","jkkjkkj","jjkkkjj","0jjjjj0",],
     '1': ["0jjjj0","jjkkj0","jkkkj0","jjkkj0","0jkkj0","0jkkj0","0jkkj0","jjkkjj","jkkkkj","jjjjjj", ],
     '2': ["0jjjjj0","jjkkkjj","jkkjkkj","jjjjkkj","0jjkkjj","jjkkjj0","jkkjjjj","jkkjkkj","jjkkkjj","0jjjjj0",],
     '3': ["0jjjjj0","jjkkkjj","jkkjkkj","jjjjkkj","00jkkjj","00jjkkj","jjjjkkj","jkkjkkj","jjkkkjj","0jjjjj0",],
@@ -1082,7 +1117,8 @@ const font = {
     'x': ["110110","110110","110110","111110","011100","110110","110110","110110"],
     'y': ["110110","110110","110110","011110","001100","001100","001100","001100"],
     'z': ["11111","11011","00011","01110","11000","11000","11011","11111"],
-    'space': ["00000"]
+    'space': ["00000"],
+    '.': ["00","0","0","0","0","0","11","11"]
 };
 
 const House1 = [
@@ -1213,12 +1249,48 @@ const background = [ // Currently used in the bar and outside
 
 // Sprite flip logic
 
-function flipSprite(spriteData) { 
-    return spriteData.map(row => row.split('').reverse().join(''));
+function flipSprite(spriteData) {
+    return spriteData.map(row => row.split('').reverse().join('')); //yeah idk this peak google work
 }
 
 const PIXEL_SIZE = 1;   // Changes size of pixels
 
+function hitboxcreation(width, height) { // Creates a hitbox for debugging
+    const pattern = [];
+
+    // First row: full width
+    pattern.push("1".repeat(width));
+
+    // Remaining rows: just "1"
+    for (let i = 1; i < height; i++) {
+        pattern.push("1".repeat(width))
+    }
+
+    return pattern;
+}
+function hitbox(spriteData, screenX, screenY, CurrentPalette) { // Just sprite render but different
+    // Height = number of rows
+    const spriteHeight = spriteData.length;
+    // Width = length of the top row
+    const spriteWidth = spriteData[0].length;
+
+// Inside the nested for-loops:
+for (let y = 0; y < spriteHeight; y++) { // Go through full height
+    const row = spriteData[y];           // read single row
+    
+    for (let x = 0; x < row.length; x++) { // go through full width
+        
+        const color = CurrentPalette;  // Color of hitbox
+            ctx.fillStyle = color;              // Fill color is color
+            ctx.fillRect(                       // Fill a pixel
+                screenX + x * PIXEL_SIZE,       // Position x
+                screenY + y * PIXEL_SIZE,       // Position y
+                PIXEL_SIZE - 0.333,                     // Width / transparency
+                PIXEL_SIZE - 0.333                      // Height / transparency
+            );
+    }   
+    }
+}
 function drawPixelSprite(spriteData, screenX, screenY, CurrentPalette) { // Draw function: Sprite, horizontal pos, vertical pos
 
     // Height = number of rows
@@ -1284,10 +1356,6 @@ for (let y = 0; y < spriteHeight; y++) { // Go through full height
     }
 }
 
-// Unused function
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
 
 let currentSprite;           // Player Sprite
 let Bottle1Sprite = Bottle1; // 1st bottle sprite
@@ -1394,6 +1462,9 @@ if (player.drinking) {
 } else if (player.IsWalking && player.grounded) { // If player is walking and is grounded
     // Walk bob + frame
 
+
+    // There's an error right here where if player didn't walk a full cycle,
+    // it will cause the frame changing to become erratic
     bob = Math.sin(player.animTime) * 1;                                 // Bobbing calculation
     const period = bob * 256;                                            // Frame change speed
     const frame = Math.floor(player.animTime / period) % 2;              // Which frame to use
@@ -1420,7 +1491,7 @@ if (player.facing === 1) {                     // If player is turned
 
 function drawText(str, startX, startY, CurrentPalette, gap) { // text, x pos, y pos, color-palette, gap between text
   let x = startX;                        // idk why this is needed, it just is
-  GameData.centering = (str.length*3.33);
+  GameData.centering = (str.length*3.33333);
   
   for (let i = 0; i < str.length; i++) { // Go through characters
     const ch = str[i].toLowerCase();     // Read character
@@ -1441,7 +1512,6 @@ function drawText(str, startX, startY, CurrentPalette, gap) { // text, x pos, y 
 
     if (!GameData.ResetCycle && GameData.levelnum == 1) {
     //Draw
-    console.log("Frame");
 
 // Draw game
 drawPixelSprite2(background, 0, 0, palette)
@@ -1470,12 +1540,13 @@ drawText(player.nausea,        81,  4, palette, 1); // Menu nausea amount
 drawText(player.gold,          256, 4, palette, 1);// Menu gold amount
 drawText(player.mp,           246, 32, palette, 1); // Menu mp amount
 drawPixelSprite(House1, 10, 140, housecolors); // bottle 2
-drawPixelSprite(currentSprite, px, py, palette, 1); // Draw player
+drawPixelSprite(currentSprite, px, py, palette); // Draw player
+
 
 GameData.level = "town"
 if (GameData.leveltimer > 0) {
     GameData.leveltimer--;
-    drawText(`Level is ${GameData.level}`,           GAME_WIDTH/2.65, 50, palette3, -0.5); // Menu mp amount
+    drawText(`Level is ${GameData.level}`,           GAME_WIDTH/2.7825, 50, palette3, -1); // Level
 }
 }
 
@@ -1514,7 +1585,7 @@ drawPixelSprite(currentSprite, px, py, palette, 1); // Draw player
 GameData.level = "bar"
 if (GameData.leveltimer > 0) {
     GameData.leveltimer--;
-    drawText(`Level is ${GameData.level}`,           GAME_WIDTH/2.65, 50, palette3, -0.5); // Menu mp amount
+    drawText(`Level is ${GameData.level}`,           GAME_WIDTH/2.7825, 50, palette3, -1); // Menu mp amount
 }
 }
 
@@ -1548,6 +1619,40 @@ if (player.lives <= 0) {
     }
 
 }
+if (GameData.debug == true) {
+    drawText(`x ${player.x}`, 10, 50, palette2, -1)
+    drawText(`y ${-player.y + 208}`, 10, 60, palette2, -1)
+    drawText(`lives ${player.lives}`, 10, 70, palette2, -1)
+    drawText(`d frame ${player.drinkFrame}`, 10, 80, palette2, -1)
+    drawText(`f frame ${player.FallFrame}`, 10, 90, palette2, -1)
+    drawText(`s frame ${player.standingFrame}`, 10, 100, palette2, -1)
+    drawText(`speed ${player.speed}`, 10, 110, palette2, -1)
+    drawText(`fps ${fps}`, 10, 120, palette2, -1)
+    hitbox(currentSprite, px, py, 'red')
+    drawText(`t ${player.animTime}`, 100, 70, palette2, -1)
+    drawText(`lcw ${GameData.levelchangewait}`, 100, 80, palette2, -1)
+    if (GameData.levelnum == 1) {
+    drawText(`door collide ${collides(player, objs.door)}`, 100, 60, palette2, -1)
+    hitbox(hitboxcreation(21, 60), 121, 174, 'biege') // Paul Bunion
+    }
+}
+}
+
+let lastTime = performance.now();
+let frameCount = 0;
+let fps = 0;
+
+function fpsLoop() {
+const now = performance.now();
+frameCount++;
+
+// Update FPS every second
+if (now - lastTime >= 1000) {
+fps = frameCount;
+frameCount = 0;
+lastTime = now;
+document.getElementById('fpsCounter').textContent = `FPS: ${fps}`;
+}
 }
 
 // Main loop
@@ -1555,6 +1660,19 @@ function gameLoop() {
     update(); // Internal logic
     draw();   // Draw stuff
     requestAnimationFrame(gameLoop); // Request game loop
+    requestAnimationFrame(fpsLoop);  // Request fps loop
 }
-
 gameLoop(); // Game loop
+
+// Adding some lines to not have that number of lines,,,,
+
+// Plans:
+//
+// 1. Adding in-depth notes for easier bug fixing.
+//
+// 2. Fixing the walk animation bug.
+//
+// 3. Making a smaller bottle sprite change system
+
+// Current code version: 3
+
