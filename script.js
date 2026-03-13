@@ -31,7 +31,7 @@ const GameData = {
     leveltimerbase: 120,  // For changing levels
     levelnum: 1,          // Keep track of current level
     levelchangewait: 120, // to make sure it doesn't change every frame
-    debug: true,
+    debug: false,
     walkinganim: false,
 }
 
@@ -1675,4 +1675,5 @@ gameLoop(); // Game loop
 // 3. Making a smaller bottle sprite change system
 
 // Current code version: 3
+
 
